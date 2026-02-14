@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Online Group Chat</title>
+  <meta charset="UTF-8" />
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    #loginBox, #chatBox {
+      width: 400px;
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 5px 0;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+    }
+
+    button {
+      padding: 10px;
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      background: #3b82f6;
+      color: white;
+      cursor: pointer;
+    }
+
+    #messages {
+      height: 300px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      padding: 10px;
+      background: #0f172a;
+      border-radius: 8px;
+    }
+
+    .message {
+      margin-bottom: 8px;
+    }
+
+    .system {
+      color: #38bdf8;
+      font-size: 12px;
+    }
+
+    .chatInput {
+      display: flex;
+      gap: 5px;
+    }
+
+    .chatInput input {
+      flex: 1;
+    }
+
+    .sendBtn {
+      width: 50px;
+      background: #22c55e;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="loginBox">
+  <h2>Join Chat</h2>
+  <input type="text" id="firstName" placeholder="First Name" />
+  <input type="text" id="lastName" placeholder="Last Name" />
+  <button onclick="joinChat()">Join</button>
+</div>
+
+<div id="chatBox" style="display:none;">
+  <h3>Group Chat</h3>
+  <div id="messages"></div>
+
+  <div class="chatInput">
+    <input type="text" id="messageInput" placeholder="Send message..." />
+    <button class="sendBtn" onclick="sendMessage()">✈</button>
+  </div>
+</div>
+
+<script type="module">
+  // 🔥 REPLACE THIS WITH YOUR FIREBASE CONFIG
+  const firebaseConfig = {
+    apiKey: "YOUR-API-KEY",
+    authDomain: "YOUR-PROJECT.firebaseapp.com",
+    databaseURL: "https://YOUR-PROJECT-default-rtdb.firebaseio.com",
+    projectId: "YOUR-PROJECT",
+    storageBucket: "YOUR-PROJECT.appspot.com",
+    messagingSenderId: "XXXX",
+    appId: "XXXX"
+  };
+
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getDatabase, ref, push, onChildAdded } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const messagesRef = ref(db, "messages");
+
+  let fullName = "";
+
+  window.joinChat = function () {
+    const first = document.getElementById("firstName").value.trim();
+    const last = document.getElementById("lastName").value.trim();
+
+    if (!first || !last) {
+      alert("Please enter first and last name.");
+      return;
+    }
+
+    fullName = first + " " + last;
+
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("chatBox").style.display = "block";
+
+    push(messagesRef, {
+      type: "system",
+      text: "User " + fullName + " joined!"
+    });
+  };
+
+  window.sendMessage = function () {
+    const input = document.getElementById("messageInput");
+    const text = input.value.trim();
+    if (!text) return;
+
+    push(messagesRef, {
+      type: "chat",
+      name: fullName,
+      text: text
+    });
+
+    input.value = "";
+  };
+
+  onChildAdded(messagesRef, (data) => {
+    const msg = data.val();
+    const messagesDiv = document.getElementById("messages");
+
+    const div = document.createElement("div");
+
+    if (msg.type === "system") {
+      div.className = "message system";
+      div.textContent = msg.text;
+    } else {
+      div.className = "message";
+      div.textContent = msg.name + ": " + msg.text;
+    }
+
+    messagesDiv.appendChild(div);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  });
+</script>
+
+</body>
+</html>
